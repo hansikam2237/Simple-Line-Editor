@@ -1,0 +1,99 @@
+struct Node
+{
+    char text[200];
+    struct Node *next;
+};
+
+HEAD
+ |
+ v
++---------+------+     +---------+------+     +---------+------+
+| Hello   |   *------->| Welcome |   *------->| Goodbye | NULL |
++---------+------+     +---------+------+     +---------+------+
+
+1. insertLine()  - Adds a new line.
+2. deleteLine()  - Deletes an existing line.
+3. displayLines()- Displays all lines.
+4. saveFile()    - Saves the document.
+5. loadFile()    - Loads the document.
+6. searchLine()  - Searches for a word.
+
+INSERT LINE- ALGORITHM
+
+1. Start.
+2. Create a new node.
+3. Read the line of text from the user.
+4. Read the position where the line should be inserted.
+5. If the position is 1, insert the node at the beginning.
+6. Otherwise, traverse the linked list to the required position.
+7. Connect the new node to the linked list.
+8. Stop.
+
+
+DELETE LINE – ALGORITHM
+
+1. Start.
+2. Check whether the linked list is empty.
+3. If empty, display "Document is empty".
+4. Read the line number to be deleted.
+5. Traverse the linked list to find that line.
+6. If the line number is invalid, display an error message.
+7. Otherwise, change the previous node's next pointer.
+8. Free the memory of the deleted node.
+9. Stop.
+
+DISPLAY LINES – ALGORITHM
+
+1. Start.
+2. Check whether the linked list is empty.
+3. If empty, display "Document is empty".
+4. Otherwise, start from the head node.
+5. Display the line number and text.
+6. Move to the next node.
+7. Repeat until the pointer becomes NULL.
+8. Stop.
+
+SAVE FILE – ALGORITHM
+
+1. Start.
+2. Open a file in write mode.
+3. Check whether the file opened successfully.
+4. Start from the head node.
+5. Write each line of text into the file.
+6. Move to the next node.
+7. Repeat until the pointer becomes NULL.
+8. Close the file.
+9. Display "File saved successfully".
+10. Stop.
+
+LOAD FILE – ALGORITHM
+
+1. Start.
+2. Open the file in read mode.
+3. Check whether the file opened successfully.
+4. Read each line from the file.
+5. Create a new node for each line.
+6. Insert each node into the linked list.
+7. Repeat until the end of the file.
+8. Close the file.
+9. Stop.
+
+SEARCH LINE – ALGORITHM
+
+1. Start.
+2. Read the word or phrase to search.
+3. Start from the head node.
+4. Compare the search word with each line.
+5. If a match is found, display the line number.
+6. Move to the next node.
+7. Repeat until the pointer becomes NULL.
+8. If no match is found, display "Word not found".
+9. Stop.
+
+WHY SINGLY LINKED LIST?
+
+We use a singly linked list because each node stores one
+line of text and a pointer to the next node. It allows
+easy insertion and deletion of lines without shifting
+other elements.
+
