@@ -1,0 +1,8 @@
+# Compiled executable
+editor.exe
+
+# Object files
+*.o
+
+# Temporary files
+*.tmp

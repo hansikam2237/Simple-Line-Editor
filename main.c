@@ -1,21 +1,123 @@
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
+#include <errno.h>
+
+#define MAX_LINE 200
+#define FILE_NAME "document.txt"
 
 struct Node
 {
-    char text[200];
+    char text[MAX_LINE];
     struct Node *next;
 };
 
 struct Node *head = NULL;
 
-void insertLine()
+/* Read a complete line of input */
+void readLine(char *buffer, int size, const char *prompt)
+{
+    int ch;
+
+    printf("%s", prompt);
+
+    if (fgets(buffer, size, stdin) == NULL)
+    {
+        buffer[0] = '\0';
+        return;
+    }
+
+    size_t len = strlen(buffer);
+
+    if (len > 0 && buffer[len - 1] == '\n')
+    {
+        buffer[len - 1] = '\0';
+    }
+    else
+    {
+        while ((ch = getchar()) != '\n' && ch != EOF)
+        {
+            /* Clear extra input */
+        }
+    }
+}
+
+/* Read and validate an integer */
+int readInteger(const char *prompt, int *value)
+{
+    char input[100];
+    char *end;
+
+    readLine(input, sizeof(input), prompt);
+
+    errno = 0;
+    long number = strtol(input, &end, 10);
+
+    while (isspace((unsigned char)*end))
+    {
+        end++;
+    }
+
+    if (input[0] == '\0' || *end != '\0' ||
+        errno == ERANGE || number < 1 || number > 2147483647L)
+    {
+        printf("Invalid input! Enter a positive integer.\n");
+        return 0;
+    }
+
+    *value = (int)number;
+    return 1;
+}
+
+/* Count the number of lines */
+int countLines(void)
+{
+    struct Node *temp = head;
+    int count = 0;
+
+    while (temp != NULL)
+    {
+        count++;
+        temp = temp->next;
+    }
+
+    return count;
+}
+
+/* Free all nodes in a list */
+void freeList(struct Node *start)
+{
+    struct Node *temp;
+
+    while (start != NULL)
+    {
+        temp = start;
+        start = start->next;
+        free(temp);
+    }
+}
+
+/* Insert a line at a given position */
+void insertLine(void)
 {
     struct Node *newNode, *temp;
-    int position, i = 1;
+    int position, i;
 
-    newNode = (struct Node *)malloc(sizeof(struct Node));
+    if (!readInteger("Enter position: ", &position))
+    {
+        return;
+    }
+
+    if (position > countLines() + 1)
+    {
+        printf("Invalid position! Position must be between 1 and %d.\n",
+               countLines() + 1);
+        return;
+    }
+
+    newNode = malloc(sizeof(struct Node));
 
     if (newNode == NULL)
     {
@@ -23,21 +125,7 @@ void insertLine()
         return;
     }
 
-    printf("Enter the line of text: ");
-    getchar();
-    fgets(newNode->text, 200, stdin);
-
-    newNode->text[strcspn(newNode->text, "\n")] = '\0';
-
-    printf("Enter position: ");
-    scanf("%d", &position);
-
-    if (position < 1)
-{
-    printf("Invalid position!\n");
-    free(newNode);
-    return;
-}
+    readLine(newNode->text, MAX_LINE, "Enter the line of text: ");
 
     newNode->next = NULL;
 
@@ -50,17 +138,9 @@ void insertLine()
     {
         temp = head;
 
-        while (temp != NULL && i < position - 1)
+        for (i = 1; i < position - 1; i++)
         {
             temp = temp->next;
-            i++;
-        }
-
-        if (temp == NULL)
-        {
-            printf("Invalid position!\n");
-            free(newNode);
-            return;
         }
 
         newNode->next = temp->next;
@@ -70,10 +150,11 @@ void insertLine()
     printf("Line inserted successfully!\n");
 }
 
-void deleteLine()
+/* Delete a line at a given position */
+void deleteLine(void)
 {
-    struct Node *temp, *prev;
-    int position, i = 1;
+    struct Node *temp, *prev = NULL;
+    int position, i;
 
     if (head == NULL)
     {
@@ -81,30 +162,30 @@ void deleteLine()
         return;
     }
 
-    printf("Enter line number to delete: ");
-    scanf("%d", &position);
+    if (!readInteger("Enter line number to delete: ", &position))
+    {
+        return;
+    }
+
+    if (position > countLines())
+    {
+        printf("Invalid position! Line does not exist.\n");
+        return;
+    }
+
+    temp = head;
 
     if (position == 1)
     {
-        temp = head;
         head = head->next;
         free(temp);
     }
     else
     {
-        temp = head;
-
-        while (temp != NULL && i < position)
+        for (i = 1; i < position; i++)
         {
             prev = temp;
             temp = temp->next;
-            i++;
-        }
-
-        if (temp == NULL)
-        {
-            printf("Invalid position!\n");
-            return;
         }
 
         prev->next = temp->next;
@@ -114,9 +195,10 @@ void deleteLine()
     printf("Line deleted successfully!\n");
 }
 
-void displayLines()
+/* Display all lines */
+void displayLines(void)
 {
-    struct Node *temp;
+    struct Node *temp = head;
     int lineNumber = 1;
 
     if (head == NULL)
@@ -124,8 +206,6 @@ void displayLines()
         printf("Document is empty!\n");
         return;
     }
-
-    temp = head;
 
     printf("\n----- DOCUMENT -----\n");
 
@@ -137,12 +217,11 @@ void displayLines()
     }
 }
 
-void saveFile()
+/* Save document to a file */
+void saveFile(void)
 {
-    struct Node *temp;
-    FILE *fp;
-
-    fp = fopen("document.txt", "w");
+    struct Node *temp = head;
+    FILE *fp = fopen(FILE_NAME, "w");
 
     if (fp == NULL)
     {
@@ -150,35 +229,35 @@ void saveFile()
         return;
     }
 
-    temp = head;
-
     while (temp != NULL)
     {
-        fprintf(fp, "%s\n", temp->text);
+        if (fprintf(fp, "%s\n", temp->text) < 0)
+        {
+            printf("Error while writing to file!\n");
+            fclose(fp);
+            return;
+        }
+
         temp = temp->next;
     }
 
-    fclose(fp);
+    if (fclose(fp) != 0)
+    {
+        printf("Error closing the file!\n");
+        return;
+    }
 
     printf("File saved successfully!\n");
 }
 
-void loadFile()
+/* Load document from a file */
+void loadFile(void)
 {
-    FILE *fp;
-    struct Node *newNode, *temp;
-    char line[200];
-
-        struct Node *current;
-
-    while (head != NULL)
-    {
-        current = head;
-        head = head->next;
-        free(current);
-    }
-
-    fp = fopen("document.txt", "r");
+    FILE *fp = fopen(FILE_NAME, "r");
+    struct Node *newHead = NULL;
+    struct Node *tail = NULL;
+    struct Node *newNode;
+    char line[MAX_LINE];
 
     if (fp == NULL)
     {
@@ -188,46 +267,55 @@ void loadFile()
 
     while (fgets(line, sizeof(line), fp) != NULL)
     {
-        newNode = (struct Node *)malloc(sizeof(struct Node));
+        newNode = malloc(sizeof(struct Node));
 
         if (newNode == NULL)
         {
             printf("Memory allocation failed!\n");
+            freeList(newHead);
             fclose(fp);
             return;
         }
 
+        line[strcspn(line, "\n")] = '\0';
         strcpy(newNode->text, line);
-        newNode->text[strcspn(newNode->text, "\n")] = '\0';
         newNode->next = NULL;
 
-        if (head == NULL)
+        if (newHead == NULL)
         {
-            head = newNode;
+            newHead = newNode;
+            tail = newNode;
         }
         else
         {
-            temp = head;
-
-            while (temp->next != NULL)
-            {
-                temp = temp->next;
-            }
-
-            temp->next = newNode;
+            tail->next = newNode;
+            tail = newNode;
         }
+    }
+
+    if (ferror(fp))
+    {
+        printf("Error reading file!\n");
+        freeList(newHead);
+        fclose(fp);
+        return;
     }
 
     fclose(fp);
 
+    freeList(head);
+    head = newHead;
+
     printf("File loaded successfully!\n");
 }
 
-void searchLine()
+/* Search for a word */
+void searchLine(void)
 {
-    struct Node *temp;
-    char word[200];
-    int lineNumber = 1, found = 0;
+    struct Node *temp = head;
+    char word[MAX_LINE];
+    int lineNumber = 1;
+    int found = 0;
 
     if (head == NULL)
     {
@@ -235,19 +323,13 @@ void searchLine()
         return;
     }
 
-    printf("Enter word to search: ");
-    getchar();
-    fgets(word, sizeof(word), stdin);
-
-    word[strcspn(word, "\n")] = '\0';
+    readLine(word, sizeof(word), "Enter word to search: ");
 
     if (strlen(word) == 0)
-{
-    printf("Please enter a word to search!\n");
-    return;
-}
-
-    temp = head;
+    {
+        printf("Please enter a word to search!\n");
+        return;
+    }
 
     while (temp != NULL)
     {
@@ -267,7 +349,8 @@ void searchLine()
     }
 }
 
-int main()
+/* Main function */
+int main(void)
 {
     int choice;
 
@@ -284,15 +367,10 @@ int main()
         printf("6. Search Word\n");
         printf("7. Exit\n");
 
-        printf("Enter your choice: ");
-        if (scanf("%d", &choice) != 1)
-{
-    printf("Invalid input! Enter a number.\n");
-
-    while (getchar() != '\n');
-
-    continue;
-}
+        if (!readInteger("Enter your choice: ", &choice))
+        {
+            continue;
+        }
 
         switch (choice)
         {
@@ -326,10 +404,13 @@ int main()
                 break;
 
             default:
-                printf("Invalid choice! Try again.\n");
+                printf("Invalid choice! Enter a number from 1 to 7.\n");
         }
 
     } while (choice != 7);
+
+    freeList(head);
+    head = NULL;
 
     return 0;
 }

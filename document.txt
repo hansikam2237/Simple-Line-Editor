@@ -1,4 +1,5 @@
-Hello, welcome to my Line Editor!
+Testing the updated line editor
+HELLO WORLD
 Welcome to C programming
 Hello, welcome to my Line Editor!
 Welcome to C programming
